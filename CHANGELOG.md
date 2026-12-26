@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/); before 1.0, minor versions may
 contain breaking changes.
 
+## [2.0.1] - Unreleased
+
+### Added
+
+- The CDN add-on routes: usage, listing, file metadata and deletion, simple
+  uploads, folders and multipart uploads.
+
+### Known gaps
+
+- The WebSocket routes (`/ws/upload`, `/ws/app/{appID}/commit`) in
+  `openapi.yaml` are not implemented.
+- The app moderator methods call `/app/{appID}/team`, which `openapi.yaml` no
+  longer lists. They are kept for compatibility.
+
 ## [0.4.0] - Unreleased
 
 ### Added

@@ -34,6 +34,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod apps;
+mod cdn;
 mod client;
 mod custom_domains;
 mod databases;
@@ -54,6 +55,10 @@ pub use apps::{
     App, AppBackup, AppCommit, AppDeleteAll, AppLogs, AppLogsTerminal, AppProfileUpdate,
     AppRestartAll, AppStartAll, AppStartStatus, AppStatus, AppStopAll, AppType, AptPackage,
     ConsoleOutput, ExecOutput, LastCommit, NetIO, SyncGit,
+};
+pub use cdn::{
+    CdnDeletedFile, CdnDeletedFolder, CdnEntry, CdnFile, CdnFolder, CdnListQuery, CdnListing,
+    CdnMultipart, CdnMultipartUpload, CdnPart, CdnUpload, CdnUsage,
 };
 pub use client::{DEFAULT_BASE_URL, Discloud, DiscloudBuilder};
 pub use custom_domains::{CustomDomain, CustomDomainApp, CustomDomainMigration, DnsInstruction};

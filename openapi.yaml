@@ -35,24 +35,11 @@ components:
   schemas:
     Error:
       type: object
-      description: >-
-        Error body. Most routes send `status` and `message`; newer routes add a
-        machine-readable `code` (an HTTP-like integer or a string such as
-        `SNAPSHOT:APP_BUSY`) and sometimes extra `data`.
       properties:
-        status:
-          type: string
-          enum:
-            - error
         code:
-          oneOf:
-            - type: integer
-            - type: string
+          type: integer
         message:
           type: string
-        data:
-          type: object
-          description: Additional details (for example the clusters of a CLUSTER_MISMATCH)
     User:
       type: object
       properties:
@@ -203,24 +190,6 @@ components:
         autoRestart:
           type: boolean
           description: Whether the application auto-restarts on failure
-        apts:
-          description: Installed APT packages (sent as an empty string when there are none)
-          oneOf:
-            - type: string
-            - type: array
-              items:
-                type: string
-        clusterName:
-          type: string
-        exitCode:
-          type: integer
-          nullable: true
-        online:
-          type: boolean
-        ramKilled:
-          type: boolean
-        syncGit:
-          $ref: "#/components/schemas/SyncGit"
     UploadResponse:
       type: object
       properties:
@@ -267,7 +236,6 @@ components:
           x-gitbook-description-html: <p>Whether the application was terminated due to RAM usage</p>
         exitCode:
           type: integer
-          nullable: true
           description: Exit code of the application if it has stopped
           x-gitbook-description-html: <p>Exit code of the application if it has stopped</p>
         ram:
@@ -290,12 +258,6 @@ components:
           type: boolean
           description: Whether the application auto-restarts on failure
           x-gitbook-description-html: <p>Whether the application auto-restarts on failure</p>
-        mods:
-          type: array
-          items:
-            type: string
-          description: IDs of the application's moderators
-          x-gitbook-description-html: <p>IDs of the application's moderators</p>
         apts:
           type: array
           items:
@@ -306,14 +268,6 @@ components:
           type: integer
           description: Timestamp (in milliseconds) of when the application was uploaded
           x-gitbook-description-html: <p>Timestamp (in milliseconds) of when the application was uploaded</p>
-        addedAtTimestamp:
-          type: integer
-          description: Same as addedTimestamp; some responses use this name
-        clusterName:
-          type: string
-          description: Cluster hosting the application
-        syncGit:
-          $ref: "#/components/schemas/SyncGit"
     AppResponse:
       type: object
       properties:
@@ -530,7 +484,7 @@ components:
               type: array
               items:
                 type: string
-              description: IDs of the applications that were stopped (the key is spelled `stoped` by the API)
+              description: IDs of the applications that were stopped
             alreadyOffline:
               type: array
               items:
@@ -577,7 +531,7 @@ components:
               type: array
               items:
                 type: string
-              description: IDs of the applications that were removed (the key is spelled `removealled` by the API)
+              description: IDs of the applications that were removed
             alreadyOffline:
               type: array
               items:
@@ -678,76 +632,6 @@ components:
                 stderr:
                   type: string
                   description: Standard error of the command
-    AppModeratorPermission:
-      type: string
-      enum:
-        - backup_app
-        - commit_app
-        - edit_ram
-        - logs_app
-        - restart_app
-        - start_app
-        - status_app
-        - stop_app
-    AppModerator:
-      type: object
-      properties:
-        modID:
-          type: string
-          description: User ID of the moderator
-        perms:
-          type: array
-          items:
-            $ref: "#/components/schemas/AppModeratorPermission"
-          description: Permissions of the moderator
-        avatar:
-          type: string
-          nullable: true
-          description: URL of the moderator's avatar
-        username:
-          type: string
-          nullable: true
-          description: Username of the moderator
-    AppModeratorRequest:
-      type: object
-      required:
-        - modID
-        - perms
-      properties:
-        modID:
-          type: string
-          description: User ID of the moderator
-        perms:
-          type: array
-          items:
-            $ref: "#/components/schemas/AppModeratorPermission"
-          description: Permissions to grant to the moderator
-    AppModeratorListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        team:
-          type: array
-          items:
-            $ref: "#/components/schemas/AppModerator"
-    AppModeratorResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        app:
-          allOf:
-            - $ref: "#/components/schemas/AppModerator"
-            - type: object
-              properties:
-                appID:
-                  type: string
-                  description: Unique identifier of the application
     TeamApp:
       type: object
       properties:
@@ -771,7 +655,6 @@ components:
           description: Whether the application was terminated due to RAM usage
         exitCode:
           type: integer
-          nullable: true
           description: Exit code of the application if it has stopped
         lang:
           type: string
@@ -789,8 +672,8 @@ components:
         perms:
           type: array
           items:
-            $ref: "#/components/schemas/AppModeratorPermission"
-          description: Your permissions on this application
+            type: string
+          description: Your permissions on this application, defined by your Team role
     TeamAppListResponse:
       type: object
       properties:
@@ -844,7 +727,7 @@ components:
               type: array
               items:
                 type: string
-              description: List of application IDs the user moderates
+              description: List of IDs of applications shared with the user through a Team
             subdomains:
               type: array
               items:
@@ -994,6 +877,21 @@ components:
       type: object
       required:
         - cmd
+    ExecOutput:
+      properties:
+        stdout:
+          type: string
+          description: Standard output from the command
+          x-gitbook-description-html: <p>Standard output from the command</p>
+        stderr:
+          type: string
+          description: Standard error from the command
+          x-gitbook-description-html: <p>Standard error from the command</p>
+        exitCode:
+          type: integer
+          description: Exit code of the command
+          x-gitbook-description-html: <p>Exit code of the command</p>
+      type: object
     ExecResponse:
       properties:
         status:
@@ -1003,25 +901,10 @@ components:
         message:
           type: string
         exec:
-          type: object
-          nullable: true
-          description: >-
-            Command output (same fields as ExecOutput), or null when the
-            application is offline. Inlined because OpenAPI 3.0 cannot mark a
-            $ref as nullable.
-          properties:
-            stdout:
-              type: string
-              description: Standard output from the command
-              x-gitbook-description-html: <p>Standard output from the command</p>
-            stderr:
-              type: string
-              description: Standard error from the command
-              x-gitbook-description-html: <p>Standard error from the command</p>
-            exitCode:
-              type: integer
-              description: Exit code of the command
-              x-gitbook-description-html: <p>Exit code of the command</p>
+          oneOf:
+            - $ref: "#/components/schemas/ExecOutput"
+            - type: object
+              nullable: true
       type: object
     Subdomain:
       type: object
@@ -1117,690 +1000,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CustomDomain"
-    StatusMessageResponse:
-      type: object
-      description: Generic response that only carries a status and a message.
-      properties:
-        status:
-          type: string
-          enum:
-            - ok
-            - error
-        message:
-          type: string
-    SyncGit:
-      type: object
-      nullable: true
-      description: Git synchronization settings, when the application is linked to a repository.
-      properties:
-        autoDeploy:
-          type: boolean
-        repositoryID:
-          type: integer
-        branchName:
-          type: string
-        lastCommit:
-          type: object
-          properties:
-            message:
-              type: string
-            sha:
-              type: string
-    EnvVarsMap:
-      type: object
-      description: Variable name to value.
-      additionalProperties:
-        type: string
-    EnvVarsResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            vars:
-              $ref: "#/components/schemas/EnvVarsMap"
-    EnvVarsDeleteResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            removed:
-              type: integer
-              description: Number of variables removed
-    Project:
-      type: object
-      description: A project. Routes return different subsets of these fields.
-      properties:
-        _id:
-          type: string
-        ownerID:
-          type: string
-        name:
-          type: string
-          maxLength: 50
-        description:
-          type: string
-        icon:
-          type: string
-        teamID:
-          type: string
-          nullable: true
-        clusterName:
-          type: string
-    ProjectApp:
-      type: object
-      properties:
-        _id:
-          type: string
-          description: Application ID
-        nameTAG:
-          type: string
-        clusterName:
-          type: string
-    ProjectResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          $ref: "#/components/schemas/Project"
-    ProjectListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: array
-          items:
-            $ref: "#/components/schemas/Project"
-    ProjectDetailsResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: object
-          properties:
-            project:
-              type: object
-              properties:
-                _id:
-                  type: string
-                name:
-                  type: string
-                memberRole:
-                  type: string
-            team:
-              type: object
-              nullable: true
-              description: Linked team (undocumented shape)
-            apps:
-              type: array
-              items:
-                $ref: "#/components/schemas/ProjectApp"
-    ProjectAppListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: array
-          items:
-            $ref: "#/components/schemas/ProjectApp"
-    ProjectAppLinkResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: object
-          properties:
-            _id:
-              type: string
-              description: Application ID
-            projectID:
-              type: string
-            clusterName:
-              type: string
-    ProjectMigrationResponse:
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-            - accepted
-        message:
-          type: string
-        code:
-          type: string
-          enum:
-            - MIGRATION_STARTED
-        data:
-          type: object
-          properties:
-            appID:
-              type: string
-            projectID:
-              type: string
-            from:
-              type: string
-              description: Source cluster
-            to:
-              type: string
-              description: Destination cluster
-            estimatedSec:
-              type: integer
-    BackupId:
-      description: >-
-        Backup identifier. Documented as a string, but some responses send it
-        as a number; clients should accept both.
-      oneOf:
-        - type: string
-        - type: integer
-    DatabasePreset:
-      type: object
-      properties:
-        type:
-          $ref: "#/components/schemas/DatabaseEngineType"
-        versions:
-          type: array
-          items:
-            type: string
-        extensions:
-          type: array
-          items:
-            type: string
-        defaultPort:
-          type: integer
-        suggestedDisplayName:
-          type: string
-        suggestedDbName:
-          type: string
-        suggestedUser:
-          type: string
-        suggestedPassword:
-          type: string
-        vars:
-          type: object
-          properties:
-            required:
-              type: array
-              items:
-                type: string
-            optional:
-              type: array
-              items:
-                type: string
-            fromSuggestions:
-              type: object
-              description: Environment variable name to suggestion field name
-              additionalProperties:
-                type: string
-    DatabaseEngineType:
-      type: string
-      enum:
-        - postgres
-        - mysql
-        - mariadb
-        - mongodb
-        - redis
-        - valkey
-        - clickhouse
-    DatabasePresetListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            databases:
-              type: array
-              items:
-                $ref: "#/components/schemas/DatabasePreset"
-    DatabaseNamesResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            suggestedDisplayName:
-              type: string
-            suggestedDbName:
-              type: string
-            suggestedUser:
-              type: string
-    DatabaseSummary:
-      type: object
-      properties:
-        _id:
-          type: string
-        userID:
-          type: string
-        displayName:
-          type: string
-        projectID:
-          type: string
-          nullable: true
-        db:
-          type: object
-          properties:
-            type:
-              type: string
-            version:
-              type: string
-            port:
-              type: integer
-        clusterName:
-          type: string
-        totalRam:
-          type: integer
-        hostname:
-          type: string
-        addedAtTimestamp:
-          type: integer
-    DatabaseListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: array
-          items:
-            $ref: "#/components/schemas/DatabaseSummary"
-    DatabaseCreatedResponse:
-      type: object
-      description: Provisioning is asynchronous; poll GET /database/{dbID} with the returned ID.
-      properties:
-        status:
-          type: string
-        id:
-          type: string
-          description: ID of the new database
-        message:
-          type: string
-    Database:
-      type: object
-      properties:
-        _id:
-          type: string
-        projectID:
-          type: string
-          nullable: true
-        clusterName:
-          type: string
-        hostname:
-          type: string
-        displayName:
-          type: string
-        dbType:
-          type: string
-          description: Database family (e.g. postgresql)
-        dbEngine:
-          type: string
-          description: Engine (e.g. postgres)
-        dbVersion:
-          type: string
-        extensions:
-          type: array
-          items:
-            type: string
-        totalRam:
-          type: integer
-        owner:
-          type: object
-          properties:
-            id:
-              type: string
-            username:
-              type: string
-              nullable: true
-            avatar:
-              type: string
-              nullable: true
-        perms:
-          type: object
-          nullable: true
-          description: Your permissions when you are not the owner (undocumented shape)
-        vars:
-          $ref: "#/components/schemas/EnvVarsMap"
-        online:
-          type: boolean
-        exists:
-          type: boolean
-        totalUsedRam:
-          type: number
-        last_restart:
-          type: string
-        dataVolumeSizeHuman:
-          type: string
-    DatabaseResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        database:
-          $ref: "#/components/schemas/Database"
-    DatabaseUpdateResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        rebuilding:
-          type: boolean
-          description: Whether the change triggered a rebuild of the container
-        data:
-          type: object
-          properties:
-            _id:
-              type: string
-            displayName:
-              type: string
-            totalRam:
-              type: integer
-            hostname:
-              type: string
-    DatabaseBackupCreatedResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            backupId:
-              $ref: "#/components/schemas/BackupId"
-            downloadUrl:
-              type: string
-    DatabaseBackupListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            backups:
-              type: array
-              items:
-                type: object
-                properties:
-                  backupId:
-                    $ref: "#/components/schemas/BackupId"
-                  createdAt:
-                    type: string
-                    format: date-time
-                  size:
-                    type: integer
-            nextCursor:
-              type: string
-              nullable: true
-    DatabaseDownloadResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        data:
-          type: object
-          properties:
-            downloadUrl:
-              type: string
-            expiresAt:
-              type: string
-              format: date-time
-    DatabaseLogsResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        app:
-          type: object
-          properties:
-            _id:
-              type: string
-            terminal:
-              type: object
-              properties:
-                big:
-                  type: string
-                small:
-                  type: string
-                url:
-                  type: string
-                  nullable: true
-    TeamRole:
-      type: string
-      description: Team role. These are the documented roles.
-      enum:
-        - admin
-        - developer
-        - viewer
-    Team:
-      type: object
-      properties:
-        _id:
-          type: string
-        ownerID:
-          type: string
-        name:
-          type: string
-          maxLength: 50
-        description:
-          type: string
-        isOwner:
-          type: boolean
-    TeamMember:
-      type: object
-      properties:
-        userID:
-          type: string
-        role:
-          type: string
-        username:
-          type: string
-    TeamResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          $ref: "#/components/schemas/Team"
-    TeamListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: array
-          items:
-            $ref: "#/components/schemas/Team"
-    TeamsAppListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: array
-          items:
-            type: object
-            properties:
-              _id:
-                type: string
-              nameTAG:
-                type: string
-              teamID:
-                type: string
-    TeamRolePermissionsResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: object
-          properties:
-            role:
-              type: string
-            permissions:
-              type: array
-              items:
-                type: string
-    TeamDetailsResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: object
-          properties:
-            team:
-              $ref: "#/components/schemas/Team"
-            members:
-              type: array
-              items:
-                $ref: "#/components/schemas/TeamMember"
-            projects:
-              type: array
-              items:
-                type: object
-                properties:
-                  _id:
-                    type: string
-                  name:
-                    type: string
-    TeamMemberResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          $ref: "#/components/schemas/TeamMember"
-    TeamMemberListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        data:
-          type: array
-          items:
-            $ref: "#/components/schemas/TeamMember"
-    SnapshotAppRef:
-      type: object
-      properties:
-        id:
-          type: string
-    SnapshotListResponse:
-      type: object
-      description: >-
-        Without `appID`, a page of snapshots of every application (`page`,
-        `limit`, `total`, `backups`). With `appID`, the versions of that
-        application (`app`, `versions`).
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        page:
-          type: integer
-        limit:
-          type: integer
-        total:
-          type: integer
-        backups:
-          type: array
-          description: Snapshot entries (undocumented shape)
-          items:
-            type: object
-        app:
-          $ref: "#/components/schemas/SnapshotAppRef"
-        versions:
-          type: array
-          items:
-            type: object
-            properties:
-              version:
-                type: string
-              size:
-                type: integer
-              createdAt:
-                type: string
-                format: date-time
-    AppSnapshotListResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        message:
-          type: string
-        app:
-          $ref: "#/components/schemas/SnapshotAppRef"
-        versions:
-          type: array
-          items:
-            type: object
-            properties:
-              version:
-                type: string
-                description: YYYYMMDD-HHMMSS
-              size:
-                type: integer
-                description: Size in bytes
-              date:
-                type: integer
-                description: Creation time in milliseconds
-  responses:
-    Forbidden:
-      description: Missing permission or plan limitation
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-          example:
-            status: error
-            message: You do not have permission for this action.
-    NotFound:
-      description: Resource not found
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/StatusMessageResponse"
-          example:
-            status: error
-            message: App not found
   securitySchemes:
     ApiKeyAuth:
       type: apiKey
@@ -1845,26 +1044,8 @@ tags:
                   text: Operations about applications
                   marks: []
     x-gitbook-description-html: <p>Operations about applications</p>
-  - name: App Moderators
-    description: Operations about the moderators of your applications
-    x-gitbook-description-document:
-      object: document
-      data:
-        schemaVersion: 9
-      nodes:
-        - object: block
-          type: paragraph
-          isVoid: false
-          data: {}
-          nodes:
-            - object: text
-              leaves:
-                - object: leaf
-                  text: Operations about the moderators of your applications
-                  marks: []
-    x-gitbook-description-html: <p>Operations about the moderators of your applications</p>
   - name: Team Apps
-    description: Operations about other users' applications you moderate
+    description: Operations about applications shared with you through a Team
     x-gitbook-description-document:
       object: document
       data:
@@ -1878,9 +1059,9 @@ tags:
             - object: text
               leaves:
                 - object: leaf
-                  text: Operations about other users' applications you moderate
+                  text: Operations about applications shared with you through a Team
                   marks: []
-    x-gitbook-description-html: <p>Operations about other users' applications you moderate</p>
+    x-gitbook-description-html: <p>Operations about applications shared with you through a Team</p>
   - name: Team Management
     description: Operations about team management
     x-gitbook-description-document:
@@ -2067,6 +1248,35 @@ tags:
       <p>Operations about managed databases (create, lifecycle, backups and logs).
       Requires plan Diamond (4) or higher to create/restore. Create and restore return
       immediately with an id; poll GET /database/{dbID} for status.</p>
+  - name: CDN
+    description: >-
+      Public file CDN for your account (add-on `cdn`). Upload/manage via this API;
+      public reads use https://cdn.discloud.com/{userId}/{path}. Requires an active CDN
+      add-on for writes. Prefer PUT /cdn/upload for files up to ~100 MB; use /cdn/multipart
+      for larger files. Responses are flat (no `data` envelope). Never exposes third-party
+      storage URLs.
+    x-gitbook-description-document:
+      object: document
+      data:
+        schemaVersion: 9
+      nodes:
+        - object: block
+          type: paragraph
+          isVoid: false
+          data: {}
+          nodes:
+            - object: text
+              leaves:
+                - object: leaf
+                  text: >-
+                    Public file CDN for your account (add-on cdn). Upload/manage via this API;
+                    public reads use https://cdn.discloud.com/{userId}/{path}.
+                  marks: []
+    x-gitbook-description-html: >-
+      <p>Public file CDN for your account (add-on <code>cdn</code>). Upload/manage via this API;
+      public reads use <code>https://cdn.discloud.com/{userId}/{path}</code>. Requires an active CDN
+      add-on for writes. Prefer <code>PUT /cdn/upload</code> for files up to ~100&nbsp;MB; use
+      <code>/cdn/multipart</code> for larger files. Responses are flat (no <code>data</code> envelope).</p>
 paths:
   /user:
     get:
@@ -2215,7 +1425,7 @@ paths:
       summary: Get user data for the VS Code extension
       description: >-
         Returns the authenticated user's data together with the data of their applications
-        (appsStatus) and the IDs of the applications they moderate (appsTeam). Route used
+        (appsStatus) and the IDs of their team apps (appsTeam). Route used
         by the Discloud extension for VS Code.
       operationId: getVscodeUser
       responses:
@@ -2373,6 +1583,33 @@ paths:
                     text: Upload a new application to Discloud
                     marks: []
       x-gitbook-description-html: <p>Upload a new application to Discloud</p>
+  /ws/upload:
+    get:
+      tags:
+        - Applications
+      summary: Upload via WebSocket (chunks + progress)
+      description: >-
+        Opens a WebSocket (upgrade of this GET) at `wss://api.discloud.app/v2/ws/upload`.
+        Send the `.zip` as JSON messages with `chunk` (byte array), `current`/`total`, and
+        `pending: true` until the last part (`pending` omitted/false). Optional: `projectId`
+        or `extras` (typically on the last message). Auth: `api-token` header on the handshake.
+        Progress: `{ event: "upload", statusCode: 102, progress }`. Final success (no
+        `event`): `{ status: "ok", statusCode: 200, message, logs, app }`. HTTP alternative:
+        `POST /upload`. Full contract in the API repo: `src/docs/WS_UPLOAD_COMMIT_PUBLIC.md`.
+      operationId: wsUploadApplication
+      responses:
+        "101":
+          description: Switching Protocols — WebSocket connection established
+        "401":
+          description: Authentication error (socket close 3000)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      x-gitbook-description-html: >-
+        <p>WebSocket to upload an application in chunks with progress. Header
+        <code>api-token</code>. JSON messages with <code>chunk</code>,
+        <code>current</code>/<code>total</code>, and <code>pending</code>.</p>
   /app/{appID}:
     get:
       tags:
@@ -2411,7 +1648,6 @@ paths:
                   lang: javascript
                   autoDeployGit: "no"
                   autoRestart: false
-                  mods: []
                   apts: []
                   addedTimestamp: 1745338954955
           x-gitbook-description-html: <p>Application information retrieved successfully</p>
@@ -3152,10 +2388,49 @@ paths:
                     marks: []
       x-gitbook-description-html: >-
         <p>Updates an existing application by uploading a new version of the code</p>
+  /ws/app/{appID}/commit:
+    get:
+      tags:
+        - Applications
+      summary: Commit via WebSocket (chunks + progress)
+      description: >-
+        Opens a WebSocket (upgrade of this GET) at
+        `wss://api.discloud.app/v2/ws/app/{appID}/commit`. Requires `commit_app` access.
+        Send the `.zip` as JSON messages with `chunk`, `current`/`total`, and `pending: true`
+        until the last part. Auth: `api-token` header on the handshake. Progress and result
+        use `event: "commit"` (progress with `statusCode: 102`). HTTP alternative:
+        `PUT /app/{appID}/commit`. Full contract: `src/docs/WS_UPLOAD_COMMIT_PUBLIC.md`.
+      operationId: wsCommitAppChanges
+      parameters:
+        - name: appID
+          in: path
+          required: true
+          description: ID of the application to update (do not use `all`)
+          schema:
+            type: string
+          x-gitbook-description-html: <p>ID of the application to update (do not use <code>all</code>)</p>
+      responses:
+        "101":
+          description: Switching Protocols — WebSocket connection established
+        "401":
+          description: Authentication error (socket close 3000)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: App not found / no permission (sent on the socket before chunks)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadErrorResponse"
+      x-gitbook-description-html: >-
+        <p>WebSocket to commit (update code) in chunks with progress. Header
+        <code>api-token</code>. Path <code>/ws/app/{appID}/commit</code>.</p>
   /app/{appID}/profile:
     put:
       tags:
-        - App Profiles
+        - Applications
       summary: Update application profile
       description: >-
         Updates the profile information (avatar and name) for a specific application.
@@ -3244,7 +2519,7 @@ paths:
   /app/{appID}/explorer:
     get:
       tags:
-        - File Explorer
+        - Applications
       summary: List files and directories
       description: List files and directories in the application's directory
       operationId: listExplorer
@@ -3340,7 +2615,7 @@ paths:
       x-gitbook-description-html: <p>List files and directories in the application's directory</p>
     post:
       tags:
-        - File Explorer
+        - Applications
       summary: Create file or directory
       description: Create a new file or directory in the application
       operationId: createExplorer
@@ -3439,7 +2714,7 @@ paths:
   /app/{appID}/explorer/open:
     get:
       tags:
-        - File Explorer
+        - Applications
       summary: Open/read file
       description: Read the contents of a file in the application
       operationId: openExplorer
@@ -3533,7 +2808,7 @@ paths:
   /app/{appID}/explorer/edit:
     put:
       tags:
-        - File Explorer
+        - Applications
       summary: Edit file
       description: Edit the contents of a file in the application
       operationId: editExplorer
@@ -3760,8 +3035,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          $ref: "#/components/responses/NotFound"
     delete:
       tags:
         - Applications
@@ -3796,8 +3069,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /app/{appID}/console:
     put:
       tags:
@@ -3932,198 +3203,14 @@ paths:
                     marks: []
       x-gitbook-description-html: >-
         <p>Permanently deletes a specific application or all applications</p>
-  /app/{appID}/team:
-    get:
-      tags:
-        - App Moderators
-      summary: List application moderators
-      description: Returns the moderators of an application and their permissions
-      operationId: getAppModerators
-      parameters:
-        - name: appID
-          in: path
-          required: true
-          description: ID of the application
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Moderators returned successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppModeratorListResponse"
-              example:
-                status: ok
-                team:
-                  - modID: "197651928518230016"
-                    perms:
-                      - start_app
-                      - stop_app
-                      - restart_app
-                      - logs_app
-                      - status_app
-                    avatar: https://cdn.discordapp.com/embed/avatars/0.png
-                    username: exemplo
-        "401":
-          description: Authentication error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-    post:
-      tags:
-        - App Moderators
-      summary: Add moderator
-      description: Adds a moderator to the application with the given permissions
-      operationId: addAppModerator
-      parameters:
-        - name: appID
-          in: path
-          required: true
-          description: ID of the application
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AppModeratorRequest"
-            example:
-              modID: "197651928518230016"
-              perms:
-                - start_app
-                - stop_app
-                - restart_app
-                - logs_app
-                - status_app
-      responses:
-        "200":
-          description: Moderator added
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppModeratorResponse"
-              example:
-                status: ok
-                app:
-                  appID: "1745338954955"
-                  modID: "197651928518230016"
-                  perms:
-                    - start_app
-                    - stop_app
-                    - restart_app
-                    - logs_app
-                    - status_app
-        "401":
-          description: Authentication error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-    put:
-      tags:
-        - App Moderators
-      summary: Edit moderator permissions
-      description: Replaces the permissions of a moderator of the application
-      operationId: editAppModerator
-      parameters:
-        - name: appID
-          in: path
-          required: true
-          description: ID of the application
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AppModeratorRequest"
-            example:
-              modID: "197651928518230016"
-              perms:
-                - logs_app
-                - status_app
-      responses:
-        "200":
-          description: Permissions updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppModeratorResponse"
-              example:
-                status: ok
-                app:
-                  appID: "1745338954955"
-                  modID: "197651928518230016"
-                  perms:
-                    - logs_app
-                    - status_app
-        "401":
-          description: Authentication error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-  /app/{appID}/team/{modID}:
-    delete:
-      tags:
-        - App Moderators
-      summary: Remove moderator
-      description: Removes a moderator from the application
-      operationId: removeAppModerator
-      parameters:
-        - name: appID
-          in: path
-          required: true
-          description: ID of the application
-          schema:
-            type: string
-        - name: modID
-          in: path
-          required: true
-          description: ID of the moderator to remove
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Moderator removed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
-        "401":
-          description: Authentication error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team:
     get:
       tags:
         - Team Apps
       summary: List team apps
       description: >-
-        Returns other users' applications you moderate, with your permissions on
-        each one
+        Returns the applications shared with you through a Team, with your
+        permissions on each one
       operationId: listTeamApps
       responses:
         "200":
@@ -4159,7 +3246,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "403":
-          description: You are not a moderator of any application
+          description: No applications shared with you
           content:
             application/json:
               schema:
@@ -4170,8 +3257,7 @@ paths:
         - Team Apps
       summary: Get team app status
       description: >-
-        Returns the status of an application you moderate. Requires the status_app
-        permission.
+        Returns the status of a team app. Requires the status_app permission.
       operationId: getTeamAppStatus
       parameters:
         - name: appID
@@ -4199,16 +3285,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UploadErrorResponse"
-        "403":
-          $ref: "#/components/responses/Forbidden"
   /team/{appID}/logs:
     get:
       tags:
         - Team Apps
       summary: Get team app logs
       description: >-
-        Returns the logs of an application you moderate, or of all of them with
-        "all". Requires the logs_app permission.
+        Returns the logs of a team app, or of all of them with "all". Requires the
+        logs_app permission.
       operationId: getTeamAppLogs
       parameters:
         - name: appID
@@ -4230,18 +3314,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team/{appID}/backup:
     get:
       tags:
         - Team Apps
       summary: Get team app backup
       description: >-
-        Generates and returns the backup of an application you moderate, or of all
-        of them with "all". Requires the backup_app permission.
+        Generates and returns the backup of a team app, or of all of them with
+        "all". Requires the backup_app permission.
       operationId: getTeamAppBackup
       parameters:
         - name: appID
@@ -4263,18 +3343,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team/{appID}/start:
     put:
       tags:
         - Team Apps
       summary: Start team app
       description: >-
-        Starts an application you moderate, or all of them with "all". Requires the
-        start_app permission.
+        Starts a team app, or all of them with "all". Requires the start_app
+        permission.
       operationId: startTeamApp
       parameters:
         - name: appID
@@ -4296,18 +3372,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team/{appID}/restart:
     put:
       tags:
         - Team Apps
       summary: Restart team app
       description: >-
-        Restarts an application you moderate, or all of them with "all". Requires
-        the restart_app permission.
+        Restarts a team app, or all of them with "all". Requires the restart_app
+        permission.
       operationId: restartTeamApp
       parameters:
         - name: appID
@@ -4329,18 +3401,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team/{appID}/stop:
     put:
       tags:
         - Team Apps
       summary: Stop team app
       description: >-
-        Stops an application you moderate, or all of them with "all". Requires the
-        stop_app permission.
+        Stops a team app, or all of them with "all". Requires the stop_app
+        permission.
       operationId: stopTeamApp
       parameters:
         - name: appID
@@ -4362,18 +3430,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team/{appID}/ram:
     put:
       tags:
         - Team Apps
       summary: Update team app RAM
       description: >-
-        Updates the RAM of an application you moderate. Requires the edit_ram
-        permission.
+        Updates the RAM of a team app. Requires the edit_ram permission.
       operationId: updateTeamAppRam
       parameters:
         - name: appID
@@ -4403,18 +3466,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /team/{appID}/commit:
     put:
       tags:
         - Team Apps
       summary: Update team app code
       description: >-
-        Uploads a new version of the code of an application you moderate. Requires
-        the commit_app permission.
+        Uploads a new version of the code of a team app. Requires the commit_app
+        permission.
       operationId: commitTeamAppChanges
       parameters:
         - name: appID
@@ -4449,10 +3508,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /subdomain/all:
     get:
       tags:
@@ -4533,6 +3588,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Subdomain already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
     post:
       tags:
         - Subdomains
@@ -4606,7 +3668,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
               example:
                 status: ok
                 message: Subdomain removed successfully
@@ -5049,7 +4116,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SnapshotListResponse"
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  message:
+                    type: string
               examples:
                 allApps:
                   summary: All user backups
@@ -5379,7 +4452,21 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppSnapshotListResponse"
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                  app:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                  versions:
+                    type: array
+                    items:
+                      type: object
               example:
                 status: ok
                 message: Backups for this app were successfully loaded
@@ -5579,7 +4666,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5627,7 +4714,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5665,7 +4752,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsDeleteResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5699,7 +4786,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5763,7 +4850,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5818,7 +4905,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsDeleteResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5866,7 +4953,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5930,7 +5017,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -5985,7 +5072,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EnvVarsDeleteResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -6052,7 +5139,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectResponse"
+                type: object
               example:
                 status: ok
                 message: Project created successfully
@@ -6098,7 +5185,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectListResponse"
+                type: object
               example:
                 status: ok
                 message: Projects listed successfully
@@ -6136,7 +5223,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectDetailsResponse"
+                type: object
               example:
                 status: ok
                 message: Project loaded successfully
@@ -6206,7 +5293,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectResponse"
+                type: object
               example:
                 status: ok
                 message: Project updated successfully
@@ -6262,7 +5349,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
                 message: Project deleted successfully
@@ -6322,7 +5409,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectResponse"
+                type: object
               example:
                 status: ok
                 message: Team linked to the project successfully
@@ -6379,7 +5466,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectAppListResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -6447,7 +5534,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectAppLinkResponse"
+                type: object
               example:
                 status: ok
                 message: App added to the project successfully
@@ -6461,7 +5548,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProjectMigrationResponse"
+                type: object
               example:
                 status: accepted
                 message: Migration started
@@ -6534,7 +5621,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
                 message: App removed from the project successfully
@@ -6578,7 +5665,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabasePresetListResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -6635,7 +5722,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseNamesResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -6673,7 +5760,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseListResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -6769,7 +5856,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseCreatedResponse"
+                type: object
               example:
                 status: ok
                 id: 1714500000365db
@@ -6833,7 +5920,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseResponse"
+                type: object
               example:
                 status: ok
                 message: Database status loaded.
@@ -6927,7 +6014,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseUpdateResponse"
+                type: object
               example:
                 status: ok
                 message: Database updated successfully.
@@ -7000,10 +6087,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
-                message: Your database has been removed.
+                message: Your application has been removed.
           x-gitbook-description-html: <p>Database deleted</p>
         "401":
           description: Authentication error
@@ -7054,10 +6141,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
-                message: Your database has been started.
+                message: Your application has been connected.
           x-gitbook-description-html: <p>Started successfully</p>
         "401":
           description: Authentication error or start failure
@@ -7108,10 +6195,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
-                message: Your database has been stopped.
+                message: Your application has been turned off.
           x-gitbook-description-html: <p>Stopped successfully</p>
         "401":
           description: Authentication error
@@ -7162,10 +6249,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
-                message: Your database has been restarted.
+                message: Your application has been restarted.
           x-gitbook-description-html: <p>Restarted successfully</p>
         "401":
           description: Authentication error or restart failure
@@ -7230,7 +6317,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseBackupCreatedResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -7321,7 +6408,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseBackupListResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -7387,7 +6474,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseDownloadResponse"
+                type: object
               example:
                 status: ok
                 data:
@@ -7474,7 +6561,7 @@ paths:
                     version:
                       type: string
             example:
-              backupId: "20240101120000"
+              backupId: 20240101120000
               totalRam: 512
               displayName: Restored Postgres
       responses:
@@ -7483,7 +6570,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseCreatedResponse"
+                type: object
               example:
                 status: ok
                 id: 1714500000999db
@@ -7545,10 +6632,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DatabaseLogsResponse"
+                type: object
               example:
                 status: ok
-                message: Your database logs have been loaded
+                message: Your application logs have been loaded
                 app:
                   _id: 1714500000365db
                   terminal:
@@ -7597,7 +6684,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
           x-gitbook-description-html: <p>Logs deleted</p>
@@ -7653,7 +6740,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamResponse"
+                type: object
               example:
                 status: ok
                 message: Team created successfully
@@ -7696,7 +6783,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamListResponse"
+                type: object
               example:
                 status: ok
                 message: Teams listed successfully
@@ -7726,7 +6813,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamsAppListResponse"
+                type: object
               example:
                 status: ok
                 message: Apps accessible via teams
@@ -7756,14 +6843,14 @@ paths:
           required: true
           description: Role (admin, developer or viewer)
           schema:
-            $ref: "#/components/schemas/TeamRole"
+            type: string
       responses:
         "200":
           description: Role permissions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamRolePermissionsResponse"
+                type: object
               example:
                 status: ok
                 message: Permissions for role admin
@@ -7809,7 +6896,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamDetailsResponse"
+                type: object
               example:
                 status: ok
                 message: Team details
@@ -7878,7 +6965,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamResponse"
+                type: object
               example:
                 status: ok
                 message: Team updated successfully
@@ -7934,7 +7021,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
                 message: Team deleted successfully
@@ -7999,7 +7086,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamMemberResponse"
+                type: object
               example:
                 status: ok
                 message: Member added successfully
@@ -8056,7 +7143,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamMemberListResponse"
+                type: object
               example:
                 status: ok
                 message: Members listed successfully
@@ -8127,7 +7214,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TeamMemberResponse"
+                type: object
               example:
                 status: ok
                 message: Role updated successfully
@@ -8189,7 +7276,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
                 message: Member removed successfully
@@ -8236,7 +7323,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StatusMessageResponse"
+                type: object
               example:
                 status: ok
                 message: You have left the team successfully
@@ -8263,3 +7350,624 @@ paths:
                 $ref: "#/components/schemas/Error"
           x-gitbook-description-html: <p>Team not found or not a member</p>
       x-gitbook-description-html: <p>Removes the current user from the team. The owner cannot leave.</p>
+
+  /cdn/usage:
+    get:
+      tags:
+        - CDN
+      summary: Get CDN usage and quota
+      description: >-
+        Returns used bytes and quota from the active `cdn` add-on (`hasAddon`, `quotaGb`, `usedBytes`, `remainingBytes`). Does not include `object_storage`.
+      operationId: getCdnUsage
+      responses:
+        "200":
+          description: Usage returned
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                hasAddon: true
+                quotaGb: 50
+                quotaBytes: 53687091200
+                usedBytes: 1048576
+                remainingBytes: 53686042624
+                usedHuman: 1.00 MB
+                quotaHuman: 50.00 GB
+          x-gitbook-description-html: <p>Usage returned</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+      x-gitbook-description-html: <p>Returns CDN usage and add-on quota.</p>
+
+  /cdn/list:
+    get:
+      tags:
+        - CDN
+      summary: List CDN files and folders
+      description: >-
+        Lists objects under your CDN prefix. Pass relative `prefix` only (no userId, no leading slash).
+      operationId: listCdn
+      parameters:
+        - name: prefix
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Relative folder prefix, e.g. images/
+          example: images/
+        - name: maxKeys
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: continuationToken
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List returned
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                prefix: images/
+                files:
+                  - path: images/logo.png
+                    size: 12345
+                    url: https://cdn.discloud.com/803658045736878080/images/logo.png
+                folders:
+                  - path: images/icons/
+          x-gitbook-description-html: <p>List returned</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+      x-gitbook-description-html: <p>List CDN files/folders.</p>
+
+  /cdn/file:
+    get:
+      tags:
+        - CDN
+      summary: Get file metadata
+      description: >-
+        HEAD/metadata for a file. Path is relative (`images/logo.png`). Public download is at the returned `url` (no token).
+      operationId: headCdnFile
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Relative file path
+          example: images/logo.png
+      responses:
+        "200":
+          description: File metadata
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                exists: true
+                path: images/logo.png
+                size: 12345
+                contentType: image/png
+                url: https://cdn.discloud.com/803658045736878080/images/logo.png
+          x-gitbook-description-html: <p>File metadata</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "404":
+          description: "Not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Not found</p>
+      x-gitbook-description-html: <p>File metadata (HEAD).</p>
+    delete:
+      tags:
+        - CDN
+      summary: Delete a CDN file
+      description: Deletes one file by relative path.
+      operationId: deleteCdnFile
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+          example: images/logo.png
+      responses:
+        "200":
+          description: File deleted
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                message: File deleted
+                deleted: true
+                freedBytes: 12345
+          x-gitbook-description-html: <p>File deleted</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "404":
+          description: "Not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Not found</p>
+      x-gitbook-description-html: <p>Deletes a CDN file.</p>
+
+  /cdn/upload:
+    put:
+      tags:
+        - CDN
+      summary: Upload a file (recommended)
+      description: >-
+        Simple upload for files up to ~100 MB. Send multipart form field `file`, plus `path` and `size` (bytes) as query (preferred), form fields, or header `x-cdn-file-size`. Quota is checked inside this call (no public `/can-upload`). Returns public `url` on cdn.discloud.com.
+      operationId: uploadCdnFile
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Relative destination path
+          example: images/logo.png
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Exact file size in bytes
+          example: 12345
+        - name: upsert
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: Overwrite if exists (default true)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: File bytes
+                path:
+                  type: string
+                  description: Optional form fallback for path
+                size:
+                  type: integer
+                  description: Optional form fallback for size
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                message: File uploaded
+                key: 803658045736878080/images/logo.png
+                url: https://cdn.discloud.com/803658045736878080/images/logo.png
+                size: 12345
+                contentType: image/png
+          x-gitbook-description-html: <p>Uploaded</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "403":
+          description: "Forbidden / CDN add-on required"
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: error
+                message: CDN add-on required
+                code: CDN_ADDON_REQUIRED
+          x-gitbook-description-html: <p>Forbidden / CDN add-on required</p>
+        "413":
+          description: "Quota exceeded"
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: error
+                message: Quota exceeded
+                code: CDN_QUOTA_EXCEEDED
+                used: 53687091200
+                quota: 53687091200
+                need: 12345
+          x-gitbook-description-html: <p>Quota exceeded</p>
+      x-gitbook-description-html: <p>Recommended simple CDN upload.</p>
+
+  /cdn/folder:
+    post:
+      tags:
+        - CDN
+      summary: Create a folder
+      description: Creates an empty folder marker. Requires active CDN add-on.
+      operationId: createCdnFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - path
+              properties:
+                path:
+                  type: string
+                  example: images/icons
+            example:
+              path: images/icons
+      responses:
+        "201":
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                message: Folder created
+                path: images/icons/
+          x-gitbook-description-html: <p>Folder created</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "403":
+          description: "Forbidden / CDN add-on required"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Forbidden / CDN add-on required</p>
+      x-gitbook-description-html: <p>Create CDN folder.</p>
+    delete:
+      tags:
+        - CDN
+      summary: Delete a folder
+      description: Deletes all objects under a relative prefix.
+      operationId: deleteCdnFolder
+      parameters:
+        - name: prefix
+          in: query
+          required: true
+          schema:
+            type: string
+          example: images/icons/
+      responses:
+        "200":
+          description: Folder deleted
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                deletedCount: 3
+                freedBytes: 45678
+          x-gitbook-description-html: <p>Folder deleted</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+      x-gitbook-description-html: <p>Delete CDN folder/prefix.</p>
+
+  /cdn/multipart:
+    post:
+      tags:
+        - CDN
+      summary: Start large upload (multipart)
+      description: >-
+        Start managed multipart for files larger than ~100 MB. Returns `uploadId`. Then upload parts and call complete. OVH/S3 is never exposed to the client.
+      operationId: createCdnMultipart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - path
+                - size
+              properties:
+                path:
+                  type: string
+                  example: videos/demo.mp4
+                size:
+                  type: integer
+                  description: Total file size in bytes
+                  example: 524288000
+                contentType:
+                  type: string
+                  example: video/mp4
+                upsert:
+                  type: boolean
+                  default: true
+            example:
+              path: videos/demo.mp4
+              size: 524288000
+              contentType: video/mp4
+      responses:
+        "201":
+          description: Multipart created
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                uploadId: mp_abc123
+                path: videos/demo.mp4
+                size: 524288000
+                partSizeHint: 10485760
+          x-gitbook-description-html: <p>Multipart created</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "403":
+          description: "Forbidden / CDN add-on required"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Forbidden / CDN add-on required</p>
+        "413":
+          description: "Quota exceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Quota exceeded</p>
+      x-gitbook-description-html: <p>Start CDN multipart upload.</p>
+
+  /cdn/multipart/{uploadId}/parts/{partNumber}:
+    put:
+      tags:
+        - CDN
+      summary: Upload a multipart part
+      description: >-
+        Upload one part (binary multipart `file`). Intermediate parts must be ≥ 5 MB; each HTTP body ≤ ~100 MB. Pass `size` (part bytes) as query or header `x-cdn-file-size`.
+      operationId: uploadCdnMultipartPart
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: partNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Part size in bytes
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Part uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                partNumber: 1
+                etag: '"abc"'
+                size: 10485760
+          x-gitbook-description-html: <p>Part uploaded</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "404":
+          description: "Not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Not found</p>
+        "413":
+          description: "Quota exceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Quota exceeded</p>
+      x-gitbook-description-html: <p>Upload one multipart part.</p>
+
+  /cdn/multipart/{uploadId}/complete:
+    post:
+      tags:
+        - CDN
+      summary: Complete multipart upload
+      description: Finalizes the multipart upload and returns the public URL.
+      operationId: completeCdnMultipart
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parts:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      partNumber:
+                        type: integer
+                      etag:
+                        type: string
+      responses:
+        "200":
+          description: Completed
+          content:
+            application/json:
+              schema:
+                type: object
+              example:
+                status: ok
+                path: videos/demo.mp4
+                url: https://cdn.discloud.com/803658045736878080/videos/demo.mp4
+                size: 524288000
+          x-gitbook-description-html: <p>Completed</p>
+        "401":
+          description: "Authentication error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Authentication error</p>
+        "400":
+          description: "Invalid request"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Invalid request</p>
+        "404":
+          description: "Not found"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          x-gitbook-description-html: <p>Not found</p>
+      x-gitbook-description-html: <p>Complete multipart upload.</p>

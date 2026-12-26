@@ -8,9 +8,9 @@
 
 An async Rust client for the [Discloud](https://discloud.com) hosting API (v2).
 
-- Covers every route of the API specification in [`openapi.yaml`](openapi.yaml):
+- Covers every REST route of the API specification in [`openapi.yaml`](openapi.yaml):
   applications, moderators, uploads, file explorer, domains, snapshots,
-  environment variables, projects, databases and teams.
+  environment variables, projects, databases, teams and CDN.
 - Typed models and errors that carry the API's message and error code.
 - One pooled HTTP client; cheap to clone and share between tasks.
 - Small footprint: `reqwest`, `serde`, `serde_json`, `thiserror` and
@@ -20,7 +20,7 @@ An async Rust client for the [Discloud](https://discloud.com) hosting API (v2).
 
 ```toml
 [dependencies]
-discloud-rs = "0.4"
+discloud-rs = "2.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -35,7 +35,7 @@ The client works on any Tokio runtime.
 | `rustls` | yes | TLS through rustls, with the platform certificate verifier. |
 | `native-tls` | no | TLS through the OS stack (OpenSSL on Linux, so it needs `pkg-config` and `libssl-dev`). |
 
-To use native TLS only: `discloud-rs = { version = "0.4", default-features = false, features = ["native-tls"] }`.
+To use native TLS only: `discloud-rs = { version = "2.0", default-features = false, features = ["native-tls"] }`.
 
 ## Quick start
 
@@ -120,7 +120,7 @@ match client.create_snapshot("APP_ID").await {
 
 ## Supported routes
 
-Every route is implemented and covered by mock-server tests built from the
+Every REST route is implemented and covered by mock-server tests built from the
 examples in `openapi.yaml`. The tests check the request method, path, headers
 and body, and the response decoding. They were **not** run against the live
 API; only the read-only smoke tests in `tests/live.rs` do that, and only when
@@ -143,9 +143,14 @@ you run them with a token.
 | Projects | `create_project`, `get_projects`, `get_project`, `update_project`, `delete_project`, `set_project_team`, `get_project_available_apps`, `add_app_to_project`, `remove_app_from_project` |
 | Databases | `get_database_presets`, `get_random_database_names`, `get_databases`, `create_database`, `get_database`, `update_database`, `delete_database`, `start_/stop_/restart_database`, `backup_database`, `get_database_backups`, `get_database_backup_download`, `restore_database`, `get_database_logs`, `delete_database_logs` |
 | Teams | `create_team`, `get_teams`, `get_teams_apps`, `get_team_role_permissions`, `get_team`, `update_team`, `delete_team`, `add_team_member`, `get_team_members`, `update_team_member`, `remove_team_member`, `leave_team` |
+| CDN | `get_cdn_usage`, `list_cdn`, `get_cdn_file`, `delete_cdn_file`, `upload_cdn_file`, `upload_cdn_bytes`, `create_cdn_folder`, `delete_cdn_folder`, `start_cdn_multipart`, `upload_cdn_part`, `complete_cdn_multipart` |
 
 ### Known API quirks and limitations
 
+- The WebSocket routes (`/ws/upload` and `/ws/app/{appID}/commit`) are not
+  implemented. Use `upload_app` and `commit_app`.
+- The app moderator methods call `/app/{appID}/team`, which the specification
+  no longer lists.
 - Some failures arrive as HTTP 200 with `"status": "error"`. They are reported
   as `Error::Api` with `http_status == 200`.
 - Wire typos are mapped to correctly named fields: `stoped` becomes
